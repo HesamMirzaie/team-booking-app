@@ -1,5 +1,5 @@
-import { InsufficientPermission, ResourceNotFound } from "@/server/domain/errors";
-import type { OrganizationRole, ResourceType } from "@/server/db/schema";
+import { InvalidBookingInterval, InsufficientPermission, ResourceNotFound } from "@/server/domain/errors";
+import type { OrganizationRole, ResourceBlockKind, ResourceType } from "@/server/db/schema";
 import { ResourceRepository } from "@/server/repositories/resource-repository";
 
 type ResourceInput = {
@@ -51,5 +51,35 @@ export class ResourceService {
     const resource = await this.resources.activate(organizationId, resourceId);
     if (!resource) throw new ResourceNotFound();
     return resource;
+  }
+
+  async listBlocks(organizationId: string, resourceId: string, from: Date, to: Date) {
+    if (from >= to) throw new InvalidBookingInterval();
+    await this.getById(organizationId, resourceId);
+    return this.resources.listBlocks(organizationId, resourceId, from, to);
+  }
+
+  async createBlock(args: {
+    organizationId: string;
+    actorRole: OrganizationRole;
+    resourceId: string;
+    kind: ResourceBlockKind;
+    title: string;
+    startsAt: Date;
+    endsAt: Date;
+  }) {
+    assertManager(args.actorRole);
+    if (args.startsAt >= args.endsAt) throw new InvalidBookingInterval();
+    await this.getById(args.organizationId, args.resourceId);
+    const block = await this.resources.createBlock(args);
+    if (!block) throw new Error("Resource block insert returned no row");
+    return block;
+  }
+
+  async deleteBlock(args: { organizationId: string; actorRole: OrganizationRole; resourceId: string; blockId: string }) {
+    assertManager(args.actorRole);
+    const block = await this.resources.deleteBlock(args.organizationId, args.resourceId, args.blockId);
+    if (!block) throw new ResourceNotFound();
+    return block;
   }
 }

@@ -67,4 +67,43 @@ export const resourceInputSchema = z.object({
   description: z.string().trim().max(2000).nullish(),
   type: z.enum(["MEETING_ROOM", "DESK", "EQUIPMENT"]),
   capacity: z.number().int().positive().nullable().optional(),
+  requiresApproval: z.boolean().optional(),
 });
+
+export const recurringBookingValuesSchema = z.object({
+  ...createBookingFields,
+  frequency: z.enum(["DAILY", "WEEKLY"]),
+  interval: z.number().int().min(1).max(52).default(1),
+  occurrenceCount: z.number().int().min(2).max(52),
+}).superRefine(validateInterval);
+
+export const resourceBlockValuesSchema = z.object({
+  resourceId: z.string().uuid(),
+  kind: z.enum(["MAINTENANCE", "UNAVAILABLE"]),
+  title: z.string().trim().min(1).max(200),
+  startsAt: z.coerce.date(),
+  endsAt: z.coerce.date(),
+}).superRefine(validateInterval);
+
+export const resourceBlockRangeValuesSchema = z.object({
+  resourceId: z.string().uuid(),
+  from: z.coerce.date(),
+  to: z.coerce.date(),
+}).superRefine(validateRange);
+
+export const invitationValuesSchema = z.object({
+  email: z.string().trim().email().max(320),
+  role: z.enum(["ADMIN", "MEMBER"]),
+});
+
+export const invitationIdValuesSchema = z.object({ invitationId: z.string().uuid() });
+
+export const waitlistValuesSchema = z.object({
+  resourceId: z.string().uuid(),
+  startsAt: z.coerce.date(),
+  endsAt: z.coerce.date(),
+}).superRefine(validateInterval);
+
+export const waitlistIdValuesSchema = z.object({ entryId: z.string().uuid() });
+
+export const analyticsRangeValuesSchema = z.object({ from: z.coerce.date(), to: z.coerce.date() }).superRefine(validateRange);

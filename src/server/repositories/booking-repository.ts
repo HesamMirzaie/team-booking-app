@@ -1,6 +1,6 @@
-import { and, asc, eq, gt, lt, ne, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, lt, ne, type SQL } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { bookings } from "@/server/db/schema";
+import { bookings, bookingSeries } from "@/server/db/schema";
 
 export type BookingRangeFilter = {
   organizationId: string;
@@ -50,10 +50,35 @@ export class BookingRepository {
     return booking;
   }
 
+  async createSeries(values: typeof bookingSeries.$inferInsert, occurrences: Array<typeof bookings.$inferInsert>) {
+    return this.db.transaction(async (transaction) => {
+      const [series] = await transaction.insert(bookingSeries).values(values).returning();
+      if (!series) throw new Error("Booking series insert returned no row");
+      const created = await transaction.insert(bookings).values(occurrences.map((occurrence) => ({ ...occurrence, seriesId: series.id }))).returning();
+      return { series, bookings: created };
+    });
+  }
+
   async update(organizationId: string, bookingId: string, values: Partial<typeof bookings.$inferInsert>) {
     const [booking] = await this.db.update(bookings).set({ ...values, updatedAt: new Date() }).where(
       and(eq(bookings.organizationId, organizationId), eq(bookings.id, bookingId)),
     ).returning();
     return booking;
+  }
+
+  listPendingApprovals(organizationId: string) {
+    return this.db.select().from(bookings).where(and(
+      eq(bookings.organizationId, organizationId),
+      eq(bookings.status, "PENDING"),
+    )).orderBy(asc(bookings.startsAt));
+  }
+
+  async markUnattendedAsNoShow(organizationId: string, cutoff: Date) {
+    return this.db.update(bookings).set({ status: "NO_SHOW", noShowAt: new Date(), updatedAt: new Date() }).where(and(
+      eq(bookings.organizationId, organizationId),
+      eq(bookings.status, "CONFIRMED"),
+      isNull(bookings.checkedInAt),
+      lt(bookings.startsAt, cutoff),
+    )).returning();
   }
 }

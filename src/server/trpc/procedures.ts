@@ -2,38 +2,40 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TRPCContext } from "./context";
 import { organizationIdSchema } from "@/shared/validation";
-import {
-  BookingConflict,
-  BookingNotFound,
-  DomainError,
-  InactiveResource,
-  InsufficientPermission,
-  InvalidBookingInterval,
-  InvalidOperation,
-  NotOrganizationMember,
-  OrganizationNotFound,
-  ResourceNotFound,
-} from "@/server/domain/errors";
+import { DomainError } from "@/server/domain/errors";
 
 const t = initTRPC.context<TRPCContext>().create({ transformer: superjson });
 
 function translateDomainError(error: DomainError): TRPCError {
-  if (error instanceof BookingConflict) return new TRPCError({ code: "CONFLICT", message: error.message, cause: error });
-  if (error instanceof BookingNotFound || error instanceof ResourceNotFound || error instanceof OrganizationNotFound) {
-    return new TRPCError({ code: "NOT_FOUND", message: error.message, cause: error });
-  }
-  if (error instanceof NotOrganizationMember || error instanceof InsufficientPermission) {
-    return new TRPCError({ code: "FORBIDDEN", message: error.message, cause: error });
-  }
-  if (error instanceof InvalidBookingInterval || error instanceof InactiveResource || error instanceof InvalidOperation) {
-    return new TRPCError({ code: "BAD_REQUEST", message: error.message, cause: error });
-  }
-  return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The operation could not be completed.", cause: error });
+  const code = (() => {
+    switch (error.code) {
+      case "BOOKING_CONFLICT": return "CONFLICT";
+      case "BOOKING_NOT_FOUND":
+      case "RESOURCE_NOT_FOUND":
+      case "ORGANIZATION_NOT_FOUND":
+      case "INVITATION_NOT_FOUND":
+      case "WAITLIST_ENTRY_NOT_FOUND": return "NOT_FOUND";
+      case "NOT_ORGANIZATION_MEMBER":
+      case "INSUFFICIENT_PERMISSION": return "FORBIDDEN";
+      case "INVALID_BOOKING_INTERVAL":
+      case "INACTIVE_RESOURCE":
+      case "INVALID_OPERATION":
+      case "AVAILABILITY_BLOCKED":
+      case "INVITATION_EXPIRED": return "BAD_REQUEST";
+      default: return "INTERNAL_SERVER_ERROR";
+    }
+  })();
+  const message = code === "INTERNAL_SERVER_ERROR" ? "The operation could not be completed." : error.message;
+  return new TRPCError({ code, message, cause: error });
 }
 
 const errorTranslation = t.middleware(async ({ next }) => {
   try {
-    return await next();
+    const result = await next();
+    if (!result.ok && result.error.cause instanceof DomainError) {
+      throw translateDomainError(result.error.cause);
+    }
+    return result;
   } catch (error) {
     if (error instanceof DomainError) throw translateDomainError(error);
     throw error;

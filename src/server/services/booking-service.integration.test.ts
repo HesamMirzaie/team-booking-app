@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
@@ -6,11 +6,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BookingConflict } from "@/server/domain/errors";
 import type { AuthSession } from "@/server/auth";
 import * as schema from "@/server/db/schema";
-import { BookingRepository } from "@/server/repositories/booking-repository";
-import { ResourceRepository } from "@/server/repositories/resource-repository";
 import { createServices } from "@/server/services";
 import { appRouter } from "@/server/trpc/root";
-import { BookingService } from "./booking-service";
 
 const testUrl = process.env.TEST_DATABASE_URL;
 const describeDatabase = testUrl ? describe : describe.skip;
@@ -18,7 +15,7 @@ const describeDatabase = testUrl ? describe : describe.skip;
 describeDatabase("BookingService with PostgreSQL", () => {
   const client = postgres(testUrl ?? "postgresql://unused", { max: 8 });
   const database = drizzle(client, { schema });
-  const service = new BookingService(new BookingRepository(database), new ResourceRepository(database));
+  const service = createServices(database).booking;
   const actor = { id: "test-user", role: "MEMBER" as const };
   let organizationId: string;
   let resourceId: string;
@@ -41,8 +38,11 @@ describeDatabase("BookingService with PostgreSQL", () => {
   }
 
   beforeAll(async () => {
-    const migration = await readFile(path.join(process.cwd(), "drizzle", "0000_initial.sql"), "utf8");
-    await client.unsafe(migration);
+    const migrationsPath = path.join(process.cwd(), "drizzle");
+    const files = (await readdir(migrationsPath)).filter((file) => file.endsWith(".sql")).sort();
+    for (const file of files) {
+      await client.unsafe(await readFile(path.join(migrationsPath, file), "utf8"));
+    }
   });
 
   beforeEach(async () => {
@@ -61,21 +61,21 @@ describeDatabase("BookingService with PostgreSQL", () => {
 
   it("enforces all overlap boundaries with half-open semantics", async () => {
     await service.create(organizationId, actor, {
-      resourceId, title: "Existing", startsAt: new Date("2026-08-15T10:00:00Z"), endsAt: new Date("2026-08-15T11:00:00Z"),
+      resourceId, title: "Existing", startsAt: new Date("2027-08-15T10:00:00Z"), endsAt: new Date("2027-08-15T11:00:00Z"),
     });
     const rejected = [
       ["09:30", "10:30"], ["10:30", "11:30"], ["10:15", "10:45"], ["09:00", "12:00"], ["10:00", "11:00"],
     ];
     for (const [start, end] of rejected) {
       await expect(service.create(organizationId, actor, {
-        resourceId, title: "Conflict", startsAt: new Date(`2026-08-15T${start}:00Z`), endsAt: new Date(`2026-08-15T${end}:00Z`),
+        resourceId, title: "Conflict", startsAt: new Date(`2027-08-15T${start}:00Z`), endsAt: new Date(`2027-08-15T${end}:00Z`),
       })).rejects.toBeInstanceOf(BookingConflict);
     }
     await expect(service.create(organizationId, actor, {
-      resourceId, title: "Before", startsAt: new Date("2026-08-15T09:00:00Z"), endsAt: new Date("2026-08-15T10:00:00Z"),
+      resourceId, title: "Before", startsAt: new Date("2027-08-15T09:00:00Z"), endsAt: new Date("2027-08-15T10:00:00Z"),
     })).resolves.toBeDefined();
     await expect(service.create(organizationId, actor, {
-      resourceId, title: "After", startsAt: new Date("2026-08-15T11:00:00Z"), endsAt: new Date("2026-08-15T12:00:00Z"),
+      resourceId, title: "After", startsAt: new Date("2027-08-15T11:00:00Z"), endsAt: new Date("2027-08-15T12:00:00Z"),
     })).resolves.toBeDefined();
   });
 
@@ -83,8 +83,8 @@ describeDatabase("BookingService with PostgreSQL", () => {
     const request = () => service.create(organizationId, actor, {
       resourceId,
       title: "Concurrent",
-      startsAt: new Date("2026-08-16T10:00:00Z"),
-      endsAt: new Date("2026-08-16T11:00:00Z"),
+      startsAt: new Date("2027-08-16T10:00:00Z"),
+      endsAt: new Date("2027-08-16T11:00:00Z"),
     });
     const results = await Promise.allSettled([request(), request()]);
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);

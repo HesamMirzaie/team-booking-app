@@ -7,5 +7,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/bookings/:path*", "/my-bookings/:path*", "/resources/:path*"],
+  matcher: ["/dashboard/:path*", "/bookings/:path*", "/my-bookings/:path*", "/resources/:path*", "/approvals/:path*", "/team/:path*", "/waitlist/:path*", "/notifications/:path*", "/analytics/:path*", "/activity/:path*"],
 };

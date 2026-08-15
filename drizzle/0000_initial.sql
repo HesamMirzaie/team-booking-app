@@ -106,9 +106,15 @@ CREATE INDEX IF NOT EXISTS bookings_user_range_idx ON bookings(created_by_user_i
 -- The application pre-check improves the message, but this constraint is the final
 -- authority under concurrency. '[)' makes end-to-start adjacency non-overlapping.
 DO $$ BEGIN
-  ALTER TABLE bookings ADD CONSTRAINT bookings_no_confirmed_overlap
-    EXCLUDE USING gist (
-      resource_id WITH =,
-      tstzrange(starts_at, ends_at, '[)') WITH &&
-    ) WHERE (status = 'CONFIRMED');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'bookings_no_confirmed_overlap'
+      AND conrelid = 'bookings'::regclass
+  ) THEN
+    ALTER TABLE bookings ADD CONSTRAINT bookings_no_confirmed_overlap
+      EXCLUDE USING gist (
+        resource_id WITH =,
+        tstzrange(starts_at, ends_at, '[)') WITH &&
+      ) WHERE (status = 'CONFIRMED');
+  END IF;
+END $$;

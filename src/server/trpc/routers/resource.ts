@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { resourceInputSchema } from "@/shared/validation";
+import { resourceBlockRangeValuesSchema, resourceBlockValuesSchema, resourceInputSchema } from "@/shared/validation";
 import { createTRPCRouter, organizationAdminProcedure, organizationProcedure } from "../procedures";
 
 const valuesSchema = resourceInputSchema.omit({ organizationId: true });
@@ -26,4 +26,16 @@ export const resourceRouter = createTRPCRouter({
   activate: organizationAdminProcedure
     .input(z.object({ resourceId: z.string().uuid() }))
     .mutation(({ ctx, input }) => ctx.services.resource.activate(ctx.organization.id, ctx.membership.role, input.resourceId)),
+  blocks: organizationProcedure
+    .input(resourceBlockRangeValuesSchema)
+    .query(({ ctx, input }) => ctx.services.resource.listBlocks(ctx.organization.id, input.resourceId, input.from, input.to)),
+  createBlock: organizationAdminProcedure
+    .input(resourceBlockValuesSchema)
+    .mutation(({ ctx, input }) => ctx.services.resource.createBlock({
+      organizationId: ctx.organization.id, actorRole: ctx.membership.role, resourceId: input.resourceId,
+      kind: input.kind, title: input.title, startsAt: input.startsAt, endsAt: input.endsAt,
+    })),
+  deleteBlock: organizationAdminProcedure
+    .input(z.object({ resourceId: z.string().uuid(), blockId: z.string().uuid() }))
+    .mutation(({ ctx, input }) => ctx.services.resource.deleteBlock({ organizationId: ctx.organization.id, actorRole: ctx.membership.role, resourceId: input.resourceId, blockId: input.blockId })),
 });

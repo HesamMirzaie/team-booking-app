@@ -1,12 +1,13 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { resources, type ResourceType } from "@/server/db/schema";
+import { resourceBlocks, resources, type ResourceType } from "@/server/db/schema";
 
 type ResourceValues = {
   name: string;
   description?: string | null;
   type: ResourceType;
   capacity?: number | null;
+  requiresApproval?: boolean;
 };
 
 export class ResourceRepository {
@@ -51,5 +52,37 @@ export class ResourceRepository {
       and(eq(resources.organizationId, organizationId), eq(resources.id, resourceId)),
     ).returning();
     return resource;
+  }
+
+  async findBlockingInterval(resourceId: string, startsAt: Date, endsAt: Date) {
+    const [block] = await this.db.select().from(resourceBlocks).where(and(
+      eq(resourceBlocks.resourceId, resourceId),
+      lt(resourceBlocks.startsAt, endsAt),
+      gt(resourceBlocks.endsAt, startsAt),
+    )).limit(1);
+    return block;
+  }
+
+  listBlocks(organizationId: string, resourceId: string, from: Date, to: Date) {
+    return this.db.select().from(resourceBlocks).where(and(
+      eq(resourceBlocks.organizationId, organizationId),
+      eq(resourceBlocks.resourceId, resourceId),
+      lt(resourceBlocks.startsAt, to),
+      gt(resourceBlocks.endsAt, from),
+    )).orderBy(resourceBlocks.startsAt);
+  }
+
+  async createBlock(values: typeof resourceBlocks.$inferInsert) {
+    const [block] = await this.db.insert(resourceBlocks).values(values).returning();
+    return block;
+  }
+
+  async deleteBlock(organizationId: string, resourceId: string, blockId: string) {
+    const [block] = await this.db.delete(resourceBlocks).where(and(
+      eq(resourceBlocks.id, blockId),
+      eq(resourceBlocks.organizationId, organizationId),
+      eq(resourceBlocks.resourceId, resourceId),
+    )).returning();
+    return block;
   }
 }

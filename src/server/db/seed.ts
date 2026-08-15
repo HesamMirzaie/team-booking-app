@@ -4,9 +4,9 @@ import { db, sqlClient } from "@/server/db";
 import { bookings, organizationMembers, organizations, resources, users, type OrganizationRole, type ResourceType } from "@/server/db/schema";
 
 const seedUsers = [
-  { name: "Alice", email: "alice@acme.test", role: "OWNER" as OrganizationRole },
-  { name: "Bob", email: "bob@acme.test", role: "ADMIN" as OrganizationRole },
-  { name: "Charlie", email: "charlie@acme.test", role: "MEMBER" as OrganizationRole },
+  { name: "Alice", username: "alice", email: "alice@acme.test", role: "OWNER" as OrganizationRole },
+  { name: "Bob", username: "bob", email: "bob@acme.test", role: "ADMIN" as OrganizationRole },
+  { name: "Charlie", username: "charlie", email: "charlie@acme.test", role: "MEMBER" as OrganizationRole },
 ];
 const seedResources = [
   { name: "Atlas Meeting Room", type: "MEETING_ROOM" as ResourceType, capacity: 8 },
@@ -20,10 +20,11 @@ try {
   for (const person of seedUsers) {
     const [existing] = await db.select().from(users).where(eq(users.email, person.email)).limit(1);
     if (!existing) {
-      await auth.api.signUpEmail({ body: { name: person.name, email: person.email, password: "Password123!" } });
+      await auth.api.signUpEmail({ body: { name: person.name, username: person.username, email: person.email, password: "Password123!" } });
     }
     const [user] = await db.select().from(users).where(eq(users.email, person.email)).limit(1);
     if (!user) throw new Error(`Could not seed ${person.email}`);
+    if (user.username !== person.username) await db.update(users).set({ username: person.username, displayUsername: person.username, updatedAt: new Date() }).where(eq(users.id, user.id));
     members.push({ id: user.id, role: person.role });
   }
 

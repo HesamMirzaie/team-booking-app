@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import postgres from "postgres";
 
@@ -6,25 +6,26 @@ const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error("DATABASE_URL is required");
 
 const client = postgres(connectionString, { max: 1 });
-const migrationName = "0000_initial.sql";
+const migrationsDirectory = path.join(process.cwd(), "drizzle");
 
 try {
   await client`CREATE TABLE IF NOT EXISTS app_migrations (
     name text PRIMARY KEY,
     applied_at timestamptz NOT NULL DEFAULT now()
   )`;
-  const [applied] = await client<{ name: string }[]>`
-    SELECT name FROM app_migrations WHERE name = ${migrationName}
-  `;
-  if (!applied) {
-    const migration = await readFile(path.join(process.cwd(), "drizzle", migrationName), "utf8");
+  const migrations = (await readdir(migrationsDirectory)).filter((name) => name.endsWith(".sql")).sort();
+  for (const name of migrations) {
+    const [applied] = await client<{ name: string }[]>`SELECT name FROM app_migrations WHERE name = ${name}`;
+    if (applied) {
+      console.info(`${name} already applied`);
+      continue;
+    }
+    const migration = await readFile(path.join(migrationsDirectory, name), "utf8");
     await client.begin(async (transaction) => {
       await transaction.unsafe(migration);
-      await transaction`INSERT INTO app_migrations (name) VALUES (${migrationName})`;
+      await transaction`INSERT INTO app_migrations (name) VALUES (${name})`;
     });
-    console.info(`Applied ${migrationName}`);
-  } else {
-    console.info(`${migrationName} already applied`);
+    console.info(`Applied ${name}`);
   }
 } finally {
   await client.end();

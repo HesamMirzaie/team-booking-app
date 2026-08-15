@@ -1,7 +1,15 @@
 "use client";
 
+import { CalendarDaysIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { QueryError } from "@/components/query-feedback";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 
 export default function SignInPage() {
@@ -14,29 +22,34 @@ export default function SignInPage() {
     setPending(true);
     setError(undefined);
     const data = new FormData(event.currentTarget);
-    const result = await authClient.signIn.email({
-      email: String(data.get("email")),
-      password: String(data.get("password")),
-    });
+    const identifier = String(data.get("identifier")).trim();
+    const password = String(data.get("password"));
+    const result = identifier.includes("@")
+      ? await authClient.signIn.email({ email: identifier, password })
+      : await authClient.signIn.username({ username: identifier, password });
     setPending(false);
-    if (result.error) return setError(result.error.message ?? "Unable to sign in.");
-    router.push("/dashboard");
+    if (result.error) { setError(result.error.message ?? "Unable to sign in."); return; }
+    router.replace("/dashboard");
     router.refresh();
   }
 
   return (
-    <main className="auth-page">
-      <section className="card auth-card" aria-labelledby="sign-in-title">
-        <h1 id="sign-in-title">Welcome back</h1>
-        <p className="muted">Sign in with your company account to manage shared resources.</p>
-        <form className="form" onSubmit={submit}>
-          <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" required minLength={8} /></label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <button className="button" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
-        </form>
-        <p className="muted">Seed account: alice@acme.test / Password123!</p>
-      </section>
+    <main className="grid min-h-svh place-items-center bg-muted/40 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
+          <CardTitle className="text-xl">Welcome back</CardTitle>
+          <CardDescription>Sign in with your company account to manage shared resources.</CardDescription>
+        </CardHeader>
+        <CardContent><form onSubmit={submit}><FieldGroup>
+          <Field><FieldLabel htmlFor="identifier">Email or username</FieldLabel><Input id="identifier" name="identifier" autoComplete="username" required /></Field>
+          <Field><FieldLabel htmlFor="password">Password</FieldLabel><Input id="password" name="password" type="password" autoComplete="current-password" required minLength={8} /></Field>
+          {error && <QueryError message={error} title="Sign-in failed" />}
+          <Button type="submit" size="lg" disabled={pending}>{pending && <Spinner data-icon="inline-start" />}{pending ? "Signing in…" : "Sign in"}</Button>
+          <FieldDescription className="text-center">Seed account: alice or alice@acme.test / Password123!</FieldDescription>
+          <FieldDescription className="text-center">Need an account? <Link className="underline" href="/sign-up">Create one</Link>.</FieldDescription>
+        </FieldGroup></form></CardContent>
+      </Card>
     </main>
   );
 }
