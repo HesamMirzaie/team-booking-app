@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3Icon, BellIcon, CalendarCheck2Icon, CalendarDaysIcon, CheckSquareIcon, ClipboardListIcon, LayoutDashboardIcon, LogOutIcon, PackageIcon, UsersRoundIcon, UserRoundIcon } from "lucide-react";
+import { BarChart3Icon, BellIcon, CalendarCheck2Icon, CalendarDaysIcon, CheckSquareIcon, ClipboardListIcon, LayoutDashboardIcon, LogOutIcon, PackageIcon, PlusIcon, UsersRoundIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -13,6 +13,10 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useOrganization } from "@/components/organization-provider";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { CreateOrganizationForm } from "@/components/create-organization-form";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
 
 const navigation = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
@@ -31,6 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  const [createOrganizationOpen, setCreateOrganizationOpen] = useState(false);
   const { activeMembership, memberships, setActiveOrganizationId } = useOrganization();
   if (!activeMembership) return null;
 
@@ -48,12 +53,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider>
-      <Sidebar collapsible="icon">
+      <Sidebar collapsible="icon" variant="inset">
         <SidebarHeader>
           <SidebarMenu><SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip="Team Booking" render={<Link href="/dashboard" />}>
-              <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
-              <span className="grid leading-tight"><span className="font-semibold">Team Booking</span><span className="text-xs text-muted-foreground">{activeMembership.organization.name}</span></span>
+              <span className="flex size-8 items-center justify-center rounded-[var(--radius)] bg-sidebar-primary text-sidebar-primary-foreground"><CalendarDaysIcon /></span>
+              <span className="grid leading-tight"><span className="font-semibold">Team Booking</span><span className="text-xs text-sidebar-foreground/60">{activeMembership.organization.name}</span></span>
             </SidebarMenuButton>
           </SidebarMenuItem></SidebarMenu>
         </SidebarHeader>
@@ -66,6 +71,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </NativeSelect>
             </SidebarGroupContent>}
             <SidebarGroupContent><SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton tooltip="New organization" onClick={() => setCreateOrganizationOpen(true)}><PlusIcon /><span>New organization</span></SidebarMenuButton>
+              </SidebarMenuItem>
               {navigation.map(({ href, label, icon: Icon }) => (
                 <SidebarMenuItem key={href}>
                   <SidebarMenuButton isActive={pathname === href} tooltip={label} render={<Link href={href} />}><Icon /><span>{label}</span></SidebarMenuButton>
@@ -79,13 +87,26 @@ export function AppShell({ children }: { children: ReactNode }) {
         </SidebarMenuItem></SidebarMenu></SidebarFooter>
         <SidebarRail />
       </Sidebar>
-      <SidebarInset>
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:px-6">
-          <SidebarTrigger /><div className="h-4 w-px bg-border" aria-hidden="true" />
-          <p className="text-sm font-medium">{navigation.find(({ href }) => pathname === href)?.label ?? "Team Booking"}</p>
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 bg-background/80 px-4 backdrop-blur-xl md:px-8">
+          <SidebarTrigger /><Separator orientation="vertical" className="h-4!" />
+          <p className="font-mono text-xs font-semibold tracking-wider uppercase">{navigation.find(({ href }) => pathname === href)?.label ?? "Team Booking"}</p>
+          <Badge className="ml-auto hidden sm:inline-flex" variant="outline">{activeMembership.role}</Badge>
         </header>
-        <div className="mx-auto grid w-full max-w-7xl gap-6 p-4 sm:p-6 lg:p-8">{children}</div>
+        <div className="mx-auto grid w-full max-w-[1440px] gap-8 p-4 pb-10 sm:p-8 lg:gap-10 lg:p-10">{children}</div>
       </SidebarInset>
+      <Dialog open={createOrganizationOpen} onOpenChange={setCreateOrganizationOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>New organization</DialogTitle>
+            <DialogDescription>Create another workspace. You will become its owner.</DialogDescription>
+          </DialogHeader>
+          <CreateOrganizationForm onCreated={(organizationId) => {
+            setActiveOrganizationId(organizationId);
+            setCreateOrganizationOpen(false);
+          }} />
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   );
 }

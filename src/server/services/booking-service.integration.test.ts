@@ -112,4 +112,26 @@ describeDatabase("BookingService with PostgreSQL", () => {
     const admin = appRouter.createCaller({ db: database, services, session: sessionFor(actor.id, "test@example.com") });
     await expect(admin.resource.create(input)).resolves.toMatchObject({ name: "New room" });
   });
+
+  it("lets a new user create and isolate multiple organizations", async () => {
+    await client`TRUNCATE bookings, resources, organization_members, organizations, accounts, sessions, verifications, users RESTART IDENTITY CASCADE`;
+    await database.insert(schema.users).values({ id: actor.id, name: "Test User", email: "test@example.com" });
+
+    const services = createServices(database);
+    const caller = appRouter.createCaller({ db: database, services, session: sessionFor(actor.id, "test@example.com") });
+    const first = await caller.organization.create({ name: "Acme Engineering" });
+    const second = await caller.organization.create({ name: "Acme Engineering" });
+
+    expect(first.slug).not.toBe(second.slug);
+    expect(first.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    expect(first.slug.length).toBeLessThanOrEqual(80);
+    await expect(caller.organization.listMine()).resolves.toMatchObject([
+      { organization: { id: first.id }, role: "OWNER" },
+      { organization: { id: second.id }, role: "OWNER" },
+    ]);
+
+    await database.insert(schema.users).values({ id: "outsider", name: "Outsider", email: "outsider@example.com" });
+    const outsider = appRouter.createCaller({ db: database, services, session: sessionFor("outsider") });
+    await expect(outsider.organization.getById({ organizationId: first.id })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
 });

@@ -1,8 +1,20 @@
+import { randomUUID } from "node:crypto";
 import { InsufficientPermission, InvitationExpired, InvitationNotFound, NotOrganizationMember, OrganizationNotFound } from "@/server/domain/errors";
 import type { OrganizationRole } from "@/server/db/schema";
 import { OrganizationRepository } from "@/server/repositories/organization-repository";
 import { AuditService } from "./audit-service";
 import { NotificationService } from "./notification-service";
+
+export function createOrganizationSlug(name: string, suffix = randomUUID()) {
+  const base = name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40) || "organization";
+  return `${base}-${suffix}`;
+}
 
 export class OrganizationService {
   constructor(
@@ -27,8 +39,8 @@ export class OrganizationService {
     return result.organization;
   }
 
-  create(name: string, slug: string, ownerUserId: string) {
-    return this.organizations.create(name, slug, ownerUserId);
+  create(name: string, ownerUserId: string) {
+    return this.organizations.create(name, createOrganizationSlug(name), ownerUserId);
   }
 
   listMembers(organizationId: string) {

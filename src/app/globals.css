@@ -6,43 +6,45 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(0.985 0.005 155);
-  --foreground: oklch(0.18 0.02 155);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.02 155);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.02 155);
-  --primary: oklch(0.39 0.09 155);
-  --primary-foreground: oklch(0.985 0.005 155);
-  --secondary: oklch(0.95 0.012 155);
-  --secondary-foreground: oklch(0.25 0.04 155);
-  --muted: oklch(0.955 0.008 155);
-  --muted-foreground: oklch(0.5 0.025 155);
-  --accent: oklch(0.93 0.025 155);
-  --accent-foreground: oklch(0.28 0.06 155);
+  --background: #f4f2ec;
+  --foreground: #111827;
+  --card: #eae6db;
+  --card-foreground: #111827;
+  --popover: #fffdf8;
+  --popover-foreground: #111827;
+  --primary: #f97316;
+  --primary-foreground: #fffaf2;
+  --secondary: #eae6db;
+  --secondary-foreground: #111827;
+  --muted: #efede7;
+  --muted-foreground: #4b5563;
+  --accent: #ea580c;
+  --accent-foreground: #fffaf2;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.012 155);
-  --input: oklch(0.9 0.012 155);
-  --ring: oklch(0.56 0.1 155);
-  --chart-1: oklch(0.64 0.14 155);
-  --chart-2: oklch(0.58 0.1 200);
-  --chart-3: oklch(0.52 0.08 250);
-  --chart-4: oklch(0.7 0.13 90);
-  --chart-5: oklch(0.62 0.14 40);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.97 0.012 155);
-  --sidebar-foreground: oklch(0.18 0.02 155);
-  --sidebar-primary: oklch(0.39 0.09 155);
-  --sidebar-primary-foreground: oklch(0.985 0.005 155);
-  --sidebar-accent: oklch(0.92 0.025 155);
-  --sidebar-accent-foreground: oklch(0.28 0.06 155);
-  --sidebar-border: oklch(0.88 0.015 155);
-  --sidebar-ring: oklch(0.56 0.1 155);
+  --border: #dfd9ce;
+  --input: #d5cec2;
+  --ring: #f97316;
+  --chart-1: #f97316;
+  --chart-2: #ea580c;
+  --chart-3: #111827;
+  --chart-4: #9a8f7c;
+  --chart-5: #f7b278;
+  --radius: 1.125rem;
+  --card-radius: 2.5rem;
+  --sidebar: #111827;
+  --sidebar-foreground: #f4f2ec;
+  --sidebar-primary: #f97316;
+  --sidebar-primary-foreground: #fffaf2;
+  --sidebar-accent: #273244;
+  --sidebar-accent-foreground: #fffaf2;
+  --sidebar-border: #30394a;
+  --sidebar-ring: #f97316;
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
+  --font-heading: var(--font-inter);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -115,5 +117,21 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   html { @apply font-sans; }
-  body { @apply bg-background text-foreground antialiased; }
+  body {
+    @apply bg-background text-foreground antialiased;
+    background-image: radial-gradient(circle at 90% 0%, color-mix(in oklab, var(--primary) 12%, transparent) 0, transparent 30rem);
+    background-attachment: fixed;
+  }
+  ::selection { @apply bg-primary text-primary-foreground; }
+}
+
+@keyframes neuform-reveal {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] { animation: neuform-reveal 500ms cubic-bezier(.22, 1, .36, 1) both; }
+  [data-reveal="2"] { animation-delay: 80ms; }
+  [data-reveal="3"] { animation-delay: 160ms; }
 }

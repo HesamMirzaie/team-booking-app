@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBookingSchema } from "./validation";
+import { createBookingSchema, createOrganizationValuesSchema } from "./validation";
 
 const valid = {
   organizationId: "c7467fc1-c494-4aa0-a55e-9af21562eae4",
@@ -21,5 +21,15 @@ describe("createBookingSchema", () => {
     ["empty title", { ...valid, title: "  " }],
   ])("rejects %s", (_name, input) => {
     expect(createBookingSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe("createOrganizationValuesSchema", () => {
+  it("trims a valid organization name", () => {
+    expect(createOrganizationValuesSchema.parse({ name: "  Acme Engineering  " })).toEqual({ name: "Acme Engineering" });
+  });
+
+  it.each(["", "   ", "a".repeat(121)])("rejects an invalid organization name", (name) => {
+    expect(createOrganizationValuesSchema.safeParse({ name }).success).toBe(false);
   });
 });

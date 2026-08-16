@@ -1,4 +1,4 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import type { Database } from "@/server/db";
 import { organizationInvitations, organizationMembers, organizations, users, type OrganizationRole } from "@/server/db/schema";
 
@@ -10,7 +10,8 @@ export class OrganizationRepository {
       .select({ organization: organizations, role: organizationMembers.role })
       .from(organizationMembers)
       .innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId))
-      .where(eq(organizationMembers.userId, userId));
+      .where(eq(organizationMembers.userId, userId))
+      .orderBy(asc(organizationMembers.createdAt), asc(organizations.name), asc(organizationMembers.id));
   }
 
   async findMembership(organizationId: string, userId: string) {

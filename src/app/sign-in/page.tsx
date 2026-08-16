@@ -34,11 +34,12 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
+    <main className="grid min-h-svh place-items-center p-4 sm:p-8">
+      <Card className="w-full max-w-md" data-reveal>
         <CardHeader className="text-center">
-          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
-          <CardTitle className="text-xl">Welcome back</CardTitle>
+          <span className="font-mono text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">Team Booking / Access</span>
+          <span className="mx-auto flex size-12 items-center justify-center rounded-[var(--radius)] bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
+          <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription>Sign in with your company account to manage shared resources.</CardDescription>
         </CardHeader>
         <CardContent><form onSubmit={submit}><FieldGroup>

@@ -38,12 +38,13 @@ export default function SignUpPage() {
   }
 
   return (
-    <main className="grid min-h-svh place-items-center bg-muted/40 p-4">
-      <Card className="w-full max-w-md">
+    <main className="grid min-h-svh place-items-center p-4 sm:p-8">
+      <Card className="w-full max-w-md" data-reveal>
         <CardHeader className="text-center">
-          <span className="mx-auto flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
-          <CardTitle className="text-xl">Create your account</CardTitle>
-          <CardDescription>Use an invitation to join an organization after you sign up.</CardDescription>
+          <span className="font-mono text-xs font-semibold tracking-[0.18em] text-muted-foreground uppercase">Team Booking / Join</span>
+          <span className="mx-auto flex size-12 items-center justify-center rounded-[var(--radius)] bg-primary text-primary-foreground"><CalendarDaysIcon /></span>
+          <CardTitle className="text-2xl">Create your account</CardTitle>
+          <CardDescription>Create an organization or accept an invitation after you sign up.</CardDescription>
         </CardHeader>
         <CardContent><form onSubmit={submit}><FieldGroup>
           <Field><FieldLabel htmlFor="name">Name</FieldLabel><Input id="name" name="name" autoComplete="name" required maxLength={120} /></Field>

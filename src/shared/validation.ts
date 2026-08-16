@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 export const organizationIdSchema = z.object({ organizationId: z.string().uuid() });
+export const createOrganizationValuesSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+});
 
 const intervalFields = {
   startsAt: z.coerce.date(),
